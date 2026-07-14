@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Branch {
+  id          String      @id @default(uuid())
+  tenantId    String
+  name        String
+  location    String?
+  warehouses  Warehouse[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Warehouse {
+  id          String      @id @default(uuid())
+  tenantId    String
+  branchId    String
+  branch      Branch      @relation(fields: [branchId], references: [id])
+  name        String
+  location    String?
+  inventory   Inventory[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Supplier {
+  id          String      @id @default(uuid())
+  tenantId    String
+  name        String
+  contactEmail String?
+  contactPhone String?
+  address     String?
+  purchaseOrders PurchaseOrder[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Customer {
+  id          String      @id @default(uuid())
+  tenantId    String
+  name        String
+  email       String?
+  salesOrders SalesOrder[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  tenantId    String
+  sku         String
+  name        String
+  description String?
+  price       Decimal     @default(0.00)
+  cost        Decimal     @default(0.00)
+  inventory   Inventory[]
+  poLines     POLine[]
+  soLines     SOLine[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, sku])
+}
+
+model Inventory {
+  id          String      @id @default(uuid())
+  tenantId    String
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id])
+  warehouseId String
+  warehouse   Warehouse   @relation(fields: [warehouseId], references: [id])
+  quantity    Int         @default(0)
+  reorderLevel Int        @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, productId, warehouseId])
+}
+
+model PurchaseOrder {
+  id          String      @id @default(uuid())
+  tenantId    String
+  poNumber    String
+  supplierId  String
+  supplier    Supplier    @relation(fields: [supplierId], references: [id])
+  orderDate   DateTime
+  status      POStatus    @default(DRAFT)
+  totalAmount Decimal     @default(0.00)
+  lines       POLine[]
+  goodsReceipts GoodsReceiptNote[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, poNumber])
+}
+
+model POLine {
+  id          String        @id @default(uuid())
+  poId        String
+  purchaseOrder PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product       @relation(fields: [productId], references: [id])
+  quantity    Int
+  unitPrice   Decimal
+  total       Decimal
+}
+
+model SalesOrder {
+  id          String      @id @default(uuid())
+  tenantId    String
+  soNumber    String
+  customerId  String
+  customer    Customer    @relation(fields: [customerId], references: [id])
+  orderDate   DateTime
+  status      SOStatus    @default(DRAFT)
+  totalAmount Decimal     @default(0.00)
+  lines       SOLine[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, soNumber])
+}
+
+model SOLine {
+  id          String      @id @default(uuid())
+  soId        String
+  salesOrder  SalesOrder  @relation(fields: [soId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product     @relation(fields: [productId], references: [id])
+  quantity    Int
+  unitPrice   Decimal
+  total       Decimal
+}
+
+model GoodsReceiptNote {
+  id          String        @id @default(uuid())
+  tenantId    String
+  grnNumber   String
+  poId        String?
+  purchaseOrder PurchaseOrder? @relation(fields: [poId], references: [id])
+  receiveDate DateTime
+  status      GRNStatus     @default(PENDING)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([tenantId, grnNumber])
+}
+
+model StockTransfer {
+  id             String      @id @default(uuid())
+  tenantId       String
+  transferNumber String
+  fromWarehouseId String
+  toWarehouseId   String
+  transferDate   DateTime
+  status         TransferStatus @default(PENDING)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([tenantId, transferNumber])
+}
+
+model ManufacturingOrder {
+  id          String      @id @default(uuid())
+  tenantId    String
+  moNumber    String
+  productId   String
+  quantity    Int
+  startDate   DateTime?
+  endDate     DateTime?
+  status      MOStatus    @default(PLANNED)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, moNumber])
+}
+
+model Project {
+  id          String      @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  startDate   DateTime?
+  endDate     DateTime?
+  status      ProjectStatus @default(PLANNING)
+  budget      Decimal     @default(0.00)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Asset {
+  id          String      @id @default(uuid())
+  tenantId    String
+  name        String
+  assetNumber String
+  purchaseDate DateTime?
+  value       Decimal     @default(0.00)
+  status      AssetStatus @default(ACTIVE)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, assetNumber])
+}
+
+enum POStatus {
+  DRAFT
+  APPROVED
+  RECEIVED
+  CLOSED
+  CANCELLED
+}
+
+enum SOStatus {
+  DRAFT
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum GRNStatus {
+  PENDING
+  RECEIVED
+  CANCELLED
+}
+
+enum TransferStatus {
+  PENDING
+  IN_TRANSIT
+  COMPLETED
+  CANCELLED
+}
+
+enum MOStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+}
+
+enum AssetStatus {
+  ACTIVE
+  MAINTENANCE
+  RETIRED
+}

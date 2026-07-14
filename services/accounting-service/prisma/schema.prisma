@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id          String      @id @default(uuid())
+  tenantId    String
+  code        String
+  name        String
+  type        AccountType
+  description String?
+  isActive    Boolean     @default(true)
+  lines       JournalLine[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, code])
+}
+
+model JournalEntry {
+  id          String        @id @default(uuid())
+  tenantId    String
+  date        DateTime
+  reference   String?
+  description String?
+  status      JournalStatus @default(DRAFT)
+  lines       JournalLine[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model JournalLine {
+  id             String       @id @default(uuid())
+  journalEntryId String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        Account      @relation(fields: [accountId], references: [id])
+  description    String?
+  debit          Decimal      @default(0.00)
+  credit         Decimal      @default(0.00)
+}
+
+model TaxRate {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  rate        Decimal  // Percentage, e.g., 20.00 for 20%
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Invoice {
+  id          String        @id @default(uuid())
+  tenantId    String
+  contactId   String        // Reference to CRM Contact/Customer
+  issueDate   DateTime
+  dueDate     DateTime
+  invoiceNumber String
+  status      InvoiceStatus @default(DRAFT)
+  subTotal    Decimal       @default(0.00)
+  taxTotal    Decimal       @default(0.00)
+  total       Decimal       @default(0.00)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([tenantId, invoiceNumber])
+}
+
+model Receipt {
+  id          String   @id @default(uuid())
+  tenantId    String
+  invoiceId   String?
+  amount      Decimal
+  date        DateTime
+  method      String
+  reference   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  tenantId    String
+  billId      String?
+  amount      Decimal
+  date        DateTime
+  method      String
+  reference   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model BankTransaction {
+  id          String   @id @default(uuid())
+  tenantId    String
+  bankAccountId String
+  date        DateTime
+  description String
+  amount      Decimal
+  isReconciled Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Budget {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  year        Int
+  accountId   String
+  amount      Decimal
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model FixedAsset {
+  id             String   @id @default(uuid())
+  tenantId       String
+  name           String
+  description    String?
+  purchaseDate   DateTime
+  purchasePrice  Decimal
+  salvageValue   Decimal  @default(0.00)
+  usefulLifeYears Int
+  depreciationMethod String @default("STRAIGHT_LINE")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+  VOIDED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  VOIDED
+  OVERDUE
+}

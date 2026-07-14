@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model NotificationTemplate {
+  id          String      @id @default(uuid())
+  tenantId    String
+  name        String
+  channel     ChannelType
+  subject     String?     // Relevant for Email
+  body        String      // The actual content with {{variables}}
+  variables   String[]    // List of expected variables
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([tenantId, name, channel])
+}
+
+model NotificationLog {
+  id          String      @id @default(uuid())
+  tenantId    String
+  channel     ChannelType
+  recipient   String      // Email address, phone number, or user ID
+  subject     String?
+  body        String
+  status      DeliveryStatus @default(PENDING)
+  errorReason String?
+  sentAt      DateTime?
+  createdAt   DateTime    @default(now())
+}
+
+model ScheduledNotification {
+  id          String      @id @default(uuid())
+  tenantId    String
+  templateId  String
+  channel     ChannelType
+  recipient   String
+  variables   Json?       // Data to inject into the template
+  sendAt      DateTime
+  status      ScheduleStatus @default(SCHEDULED)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model NotificationSetting {
+  id          String      @id @default(uuid())
+  tenantId    String      @unique
+  emailProvider String?   // e.g., 'sendgrid', 'smtp'
+  emailApiKey   String?
+  smsProvider   String?   // e.g., 'twilio'
+  smsApiKey     String?
+  whatsappProvider String?
+  whatsappApiKey   String?
+  pushProvider  String?   // e.g., 'firebase'
+  pushApiKey    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+enum ChannelType {
+  EMAIL
+  SMS
+  WHATSAPP
+  PUSH
+  IN_APP
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+enum ScheduleStatus {
+  SCHEDULED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+  FAILED
+}

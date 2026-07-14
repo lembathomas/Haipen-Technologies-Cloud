@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Department {
+  id          String     @id @default(uuid())
+  tenantId    String
+  name        String
+  description String?
+  employees   Employee[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([tenantId, name])
+}
+
+model Employee {
+  id             String         @id @default(uuid())
+  tenantId       String
+  userId         String?        // Link to Auth Service user (optional, some employees might not have app access)
+  firstName      String
+  lastName       String
+  email          String
+  phone          String?
+  jobTitle       String
+  salary         Decimal
+  currency       String         @default("USD")
+  hireDate       DateTime
+  status         EmployeeStatus @default(ACTIVE)
+  departmentId   String?
+  department     Department?    @relation(fields: [departmentId], references: [id])
+  leaveRequests  LeaveRequest[]
+  payrolls       Payroll[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([tenantId, email])
+}
+
+model LeaveRequest {
+  id         String      @id @default(uuid())
+  tenantId   String
+  employeeId String
+  employee   Employee    @relation(fields: [employeeId], references: [id])
+  type       LeaveType
+  startDate  DateTime
+  endDate    DateTime
+  reason     String?
+  status     LeaveStatus @default(PENDING)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Payroll {
+  id          String        @id @default(uuid())
+  tenantId    String
+  employeeId  String
+  employee    Employee      @relation(fields: [employeeId], references: [id])
+  periodStart DateTime
+  periodEnd   DateTime
+  grossPay    Decimal
+  deductions  Decimal
+  netPay      Decimal
+  status      PayrollStatus @default(DRAFT)
+  payDate     DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum LeaveType {
+  SICK
+  VACATION
+  MATERNITY
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PayrollStatus {
+  DRAFT
+  APPROVED
+  PAID
+}

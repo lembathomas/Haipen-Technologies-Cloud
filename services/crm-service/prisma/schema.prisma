@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id          String    @id @default(uuid())
+  tenantId    String
+  name        String
+  industry    String?
+  website     String?
+  address     String?
+  contacts    Contact[]
+  deals       Deal[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Contact {
+  id          String    @id @default(uuid())
+  tenantId    String
+  firstName   String
+  lastName    String
+  email       String
+  phone       String?
+  jobTitle    String?
+  companyId   String?
+  company     Company?  @relation(fields: [companyId], references: [id])
+  isLead      Boolean   @default(false)
+  leadSource  String?
+  deals       Deal[]
+  tasks       Task[]
+  meetings    Meeting[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([tenantId, email])
+}
+
+model Deal {
+  id          String     @id @default(uuid())
+  tenantId    String
+  name        String
+  amount      Decimal    @default(0.00)
+  stage       DealStage  @default(PROSPECTING)
+  probability Int        @default(10)
+  closeDate   DateTime?
+  companyId   String?
+  company     Company?   @relation(fields: [companyId], references: [id])
+  contactId   String?
+  contact     Contact?   @relation(fields: [contactId], references: [id])
+  ownerId     String     // References HR Employee or Auth User
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  tenantId    String
+  title       String
+  description String?
+  dueDate     DateTime
+  status      TaskStatus @default(PENDING)
+  contactId   String?
+  contact     Contact?   @relation(fields: [contactId], references: [id])
+  ownerId     String     // Assigned user
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Meeting {
+  id          String    @id @default(uuid())
+  tenantId    String
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  location    String?
+  contactId   String?
+  contact     Contact?  @relation(fields: [contactId], references: [id])
+  ownerId     String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model EmailLog {
+  id          String    @id @default(uuid())
+  tenantId    String
+  subject     String
+  body        String
+  sentAt      DateTime  @default(now())
+  senderId    String
+  recipientId String    // Reference to Contact
+  status      String    @default("SENT")
+}
+
+enum DealStage {
+  PROSPECTING
+  QUALIFICATION
+  PROPOSAL
+  NEGOTIATION
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}

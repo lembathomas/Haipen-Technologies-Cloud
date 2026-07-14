@@ -1,0 +1,33 @@
+name: Tenant Service CI/CD
+
+on:
+  push:
+    paths:
+      - 'services/tenant-service/**'
+    branches: [ "main" ]
+  pull_request:
+    paths:
+      - 'services/tenant-service/**'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Use Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '20.x'
+    - name: Install dependencies
+      working-directory: ./services/tenant-service
+      run: npm ci
+    - name: Run Lint
+      working-directory: ./services/tenant-service
+      run: npm run lint --if-present
+    - name: Run Tests
+      working-directory: ./services/tenant-service
+      run: npm run test
+    - name: Build Docker Image
+      if: github.event_name == 'push'
+      working-directory: ./services/tenant-service
+      run: docker build -t ghcr.io/haipen/tenant-service:${{ github.sha }} .

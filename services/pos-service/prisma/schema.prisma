@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Register {
+  id          String   @id @default(uuid())
+  tenantId    String
+  storeId     String
+  name        String
+  status      RegisterStatus @default(CLOSED)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sessions    CashierSession[]
+}
+
+model CashierSession {
+  id          String   @id @default(uuid())
+  tenantId    String
+  registerId  String
+  userId      String
+  openingFloat Decimal @default(0)
+  closingFloat Decimal?
+  openedAt    DateTime @default(now())
+  closedAt    DateTime?
+  status      SessionStatus @default(OPEN)
+  register    Register @relation(fields: [registerId], references: [id])
+  orders      PosOrder[]
+}
+
+model PosOrder {
+  id          String   @id @default(uuid())
+  tenantId    String
+  sessionId   String
+  customerId  String?
+  totalAmount Decimal
+  taxAmount   Decimal  @default(0)
+  discount    Decimal  @default(0)
+  paymentType PaymentType
+  status      OrderStatus @default(COMPLETED)
+  createdAt   DateTime @default(now())
+  
+  session     CashierSession @relation(fields: [sessionId], references: [id])
+  items       PosOrderItem[]
+}
+
+model PosOrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  productId   String
+  quantity    Int
+  unitPrice   Decimal
+  subtotal    Decimal
+  order       PosOrder @relation(fields: [orderId], references: [id])
+}
+
+enum RegisterStatus {
+  OPEN
+  CLOSED
+  MAINTENANCE
+}
+
+enum SessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum PaymentType {
+  CASH
+  CREDIT_CARD
+  MOBILE_PAY
+  OTHER
+}
+
+enum OrderStatus {
+  COMPLETED
+  REFUNDED
+  VOIDED
+}

@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: erp-service
+  namespace: haipen-cloud
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: erp-service
+  template:
+    metadata:
+      labels:
+        app: erp-service
+    spec:
+      containers:
+        - name: erp-service
+          image: ghcr.io/haipen/erp-service:latest
+          ports:
+            - containerPort: 3006
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: erp-db-secrets
+                  key: database-url
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: 3006
+            initialDelaySeconds: 10
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: erp-service
+  namespace: haipen-cloud
+spec:
+  selector:
+    app: erp-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3006

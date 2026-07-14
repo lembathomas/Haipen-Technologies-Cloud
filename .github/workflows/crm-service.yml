@@ -1,0 +1,33 @@
+name: CRM Service CI/CD
+
+on:
+  push:
+    paths:
+      - 'services/crm-service/**'
+    branches: [ "main" ]
+  pull_request:
+    paths:
+      - 'services/crm-service/**'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Use Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '20.x'
+    - name: Install dependencies
+      working-directory: ./services/crm-service
+      run: npm ci
+    - name: Run Lint
+      working-directory: ./services/crm-service
+      run: npm run lint --if-present
+    - name: Run Tests
+      working-directory: ./services/crm-service
+      run: npm run test
+    - name: Build Docker Image
+      if: github.event_name == 'push'
+      working-directory: ./services/crm-service
+      run: docker build -t ghcr.io/haipen/crm-service:${{ github.sha }} .

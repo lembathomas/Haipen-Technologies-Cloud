@@ -1,0 +1,6 @@
+{
+  "name": "Haipen Cloud",
+  "description": "Enterprise-grade SaaS platform foundation",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
